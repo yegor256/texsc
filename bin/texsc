@@ -64,7 +64,7 @@ Options are:"
         { cmd: c, opts: o || 'p' }
       end
     ignores.each do |i|
-      tex = tex.gsub(/\\begin{#{Regexp.escape(i[:cmd])}}.+\\end{#{Regexp.escape(i[:cmd])}}/m, '')
+      tex = tex.gsub(/\\begin{#{Regexp.escape(i[:cmd])}}.*?\\end{#{Regexp.escape(i[:cmd])}}/m, '')
     end
     log.info("Checking #{f} (#{tex.length} chars)...")
     debug = tex.split("\n").each_with_index.map do |t, i|

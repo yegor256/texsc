@@ -119,3 +119,32 @@ Feature: Command Line Processing
     """
     When I run bin/texsc with "--min-word-length=4 article.tex"
     Then Exit code is zero
+
+  Scenario: Prose between ignored environments is checked
+    Given I have a "article.tex" file with content:
+    """
+    \documentclass{article}
+    \begin{document}
+    \begin{nospell}friiend\end{nospell}
+    This paragraph is misspeled.
+    \begin{nospell}friiend\end{nospell}
+    \end{document}
+    """
+    When I run bin/texsc with "--ignore nospell article.tex"
+    Then Exit code is not zero
+    And Stdout contains "& misspeled "
+    And Stdout contains "1 spelling errors found"
+
+  Scenario: Separate starred and empty ignored environments are accepted
+    Given I have a "article.tex" file with content:
+    """
+    \documentclass{article}
+    \begin{document}
+    \begin{Nospell*}\end{Nospell*}
+    This paragraph is correct.
+    \begin{Nospell*}friiend\end{Nospell*}
+    \begin{Nospell*}friiend\end{Nospell*}
+    \end{document}
+    """
+    When I run bin/texsc with "--ignore Nospell*:p article.tex"
+    Then Exit code is zero
