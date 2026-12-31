@@ -135,16 +135,64 @@ Feature: Command Line Processing
     And Stdout contains "& misspeled "
     And Stdout contains "1 spelling errors found"
 
-  Scenario: Separate starred and empty ignored environments are accepted
+  Scenario: Prose after an empty starred ignored environment is checked
     Given I have a "article.tex" file with content:
     """
     \documentclass{article}
     \begin{document}
     \begin{Nospell*}\end{Nospell*}
-    This paragraph is correct.
+    This paragraph is misspeled.
     \begin{Nospell*}friiend\end{Nospell*}
     \begin{Nospell*}friiend\end{Nospell*}
     \end{document}
     """
     When I run bin/texsc with "--ignore Nospell*:p article.tex"
-    Then Exit code is zero
+    Then Exit code is not zero
+    And Stdout contains "& misspeled "
+    And Stdout contains "1 spelling errors found"
+
+  Scenario: Nested matching ignored environments are skipped
+    Given I have a "article.tex" file with content:
+    """
+    \documentclass{article}
+    \begin{document}
+    \begin{nospell}\begin{nospell}\end{nospell} friiend\end{nospell}
+    This paragraph is misspeled.
+    \end{document}
+    """
+    When I run bin/texsc with "--ignore nospell article.tex"
+    Then Exit code is not zero
+    And Stdout contains "& misspeled "
+    And Stdout contains "1 spelling errors found"
+
+  Scenario: Commented close does not end an ignored environment
+    Given I have a "article.tex" file with content:
+    """
+    \documentclass{article}
+    \begin{document}
+    \begin{equation}
+    % \end{equation}
+    \text{friiend}
+    \end{equation}
+    This paragraph is misspeled.
+    \end{document}
+    """
+    When I run bin/texsc with "--ignore equation article.tex"
+    Then Exit code is not zero
+    And Stdout contains "& misspeled "
+    And Stdout contains "1 spelling errors found"
+
+  Scenario: Escaped percent and commented begin do not affect ignored boundaries
+    Given I have a "article.tex" file with content:
+    """
+    \documentclass{article}
+    \begin{document}
+    % \begin{nospell}
+    This paragraph is misspeled.
+    \begin{nospell}friiend\%\end{nospell}
+    \end{document}
+    """
+    When I run bin/texsc with "--ignore nospell article.tex"
+    Then Exit code is not zero
+    And Stdout contains "& misspeled "
+    And Stdout contains "1 spelling errors found"
