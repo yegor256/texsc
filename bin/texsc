@@ -24,6 +24,29 @@ def config(path)
   args
 end
 
+# Remove only complete, balanced occurrences of an ignored environment.
+def without_environment(tex, name)
+  result = +''
+  cursor = 0
+  depth = 0
+  start = 0
+  tex.scan(/\\[\\%]|%[^\r\n]*|\\(?<boundary>begin|end)\{#{Regexp.escape(name)}\}/) do
+    match = Regexp.last_match
+    case match[:boundary]
+    when 'begin'
+      start = match.begin(0) if depth.zero?
+      depth += 1
+    when 'end'
+      next if depth.zero?
+      depth -= 1
+      next unless depth.zero?
+      result << tex[cursor...start]
+      cursor = match.end(0)
+    end
+  end
+  result << tex[cursor..]
+end
+
 opts = nil
 log = Loog::REGULAR
 begin
@@ -64,7 +87,7 @@ Options are:"
         { cmd: c, opts: o || 'p' }
       end
     ignores.each do |i|
-      tex = tex.gsub(/\\begin{#{Regexp.escape(i[:cmd])}}.+\\end{#{Regexp.escape(i[:cmd])}}/m, '')
+      tex = without_environment(tex, i[:cmd])
     end
     log.info("Checking #{f} (#{tex.length} chars)...")
     debug = tex.split("\n").each_with_index.map do |t, i|
